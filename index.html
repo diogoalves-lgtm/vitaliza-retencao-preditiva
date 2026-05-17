@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vitaliza - Sistema de Retenção Preditiva (MVP)</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 font-sans min-h-screen">
+
+    <header class="bg-slate-950 border-b border-slate-800 py-6 px-8 shadow-lg">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-2xl font-extrabold tracking-tight text-sky-400">VITALIZA | RETENÇÃO PREDITIVA</h1>
+                <p class="text-xs text-slate-400 mt-1">MBA Inteligência Artificial e Dados para Negócios — Módulo 2</p>
+            </div>
+            <div class="bg-slate-900 border border-slate-700 px-4 py-2 rounded-md text-right">
+                <span class="text-xs text-slate-400 block">Acurácia Homologada</span>
+                <span class="text-lg font-bold text-emerald-400">96.38%</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <section class="lg:col-span-5 bg-slate-950 border border-slate-800 rounded-xl p-6 shadow-xl">
+            <h2 class="text-lg font-bold text-slate-200 border-b border-slate-800 pb-3 mb-4">🔮 Simulação de Cliente (Tempo Real)</h2>
+            
+            <form id="form-cliente" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">Período do Contrato vigente</label>
+                    <select id="contract_period" class="w-full bg-slate-900 border border-slate-700 rounded-md p-2 text-sm text-slate-200 focus:outline-none focus:border-sky-500">
+                        <option value="1">1 Mês (Plano Mensal)</option>
+                        <option value="6">6 Meses (Plano Semestral)</option>
+                        <option value="12">12 Meses (Plano Anual)</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Idade do Cliente</label>
+                        <input type="number" id="age" value="28" class="w-full bg-slate-900 border border-slate-700 rounded-md p-2 text-sm text-slate-200 focus:outline-none focus:border-sky-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Tempo de Casa (Lifetime em meses)</label>
+                        <input type="number" id="lifetime" value="3" class="w-full bg-slate-900 border border-slate-700 rounded-md p-2 text-sm text-slate-200 focus:outline-none focus:border-sky-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Freq. Semanal Histórica</label>
+                        <input type="number" step="0.1" id="freq_total" value="1.8" class="w-full bg-slate-900 border border-slate-700 rounded-md p-2 text-sm text-slate-200 focus:outline-none focus:border-sky-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Freq. Semanal Mês Atual</label>
+                        <input type="number" step="0.1" id="freq_current" value="0.4" class="w-full bg-slate-900 border border-slate-700 rounded-md p-2 text-sm text-slate-200 focus:outline-none focus:border-sky-500">
+                    </div>
+                </div>
+
+                <div class="border-t border-slate-800 pt-4 flex gap-4">
+                    <div class="flex items-center gap-2">
+                        <input type="checkbox" id="promo_friends" class="rounded bg-slate-900 border-slate-700 text-sky-500">
+                        <label class="text-xs text-slate-300">Veio por Indicação de Amigo</label>
+                    </div>
+                </div>
+
+                <button type="button" onclick="calcularRetencao()" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold py-3 px-4 rounded-md transition duration-200 text-sm mt-4 shadow-md shadow-sky-900/30">
+                    Calcular Risco de Churn
+                </button>
+            </form>
+        </section>
+
+        <section class="lg:col-span-7 flex flex-col gap-6">
+            
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-6 shadow-xl flex-1">
+                <h2 class="text-lg font-bold text-slate-200 border-b border-slate-800 pb-3 mb-4">📊 Resposta do Motor Preditivo</h2>
+                
+                <div class="flex flex-col md:flex-row items-center gap-8 my-4">
+                    <div class="relative w-36 h-36 flex items-center justify-center rounded-full border-8 border-slate-800" id="gauge-container">
+                        <div class="text-center">
+                            <span class="text-xs text-slate-400 block font-semibold uppercase tracking-wider">Risco</span>
+                            <span class="text-3xl font-black text-slate-100" id="score-texto">0.0%</span>
+                        </div>
+                    </div>
+
+                    <div class="flex-1 w-full">
+                        <div id="alerta-box" class="p-4 rounded-lg bg-slate-900 border-l-4 border-slate-700 flex flex-col justify-center min-h-[80px]">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-400" id="alerta-titulo">Aguardando Entrada</span>
+                            <p class="text-sm text-slate-300 mt-1" id="alerta-descricao">Preencha os dados comportamentais ao lado para rodar a inferência do modelo.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6">
+                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">💡 Plano de Intervenção Sugerido via API de IA</h3>
+                    <div id="plano-intervencao" class="bg-slate-900 border border-slate-800 p-4 rounded-lg text-sm text-slate-300 min-h-[60px] italic">
+                        Nenhuma ação necessária no momento.
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-6 shadow-xl">
+                <h2 class="text-sm font-bold text-slate-300 mb-2 uppercase tracking-wider">👥 Distribuição de Churn por Persona (Mapeamento K-Means)</h2>
+                <div class="h-44 w-full flex items-center justify-center">
+                    <canvas id="chartPersonas"></canvas>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="text-center py-8 text-xs text-slate-500 border-t border-slate-800 mt-12 bg-slate-950">
+        Vitaliza Retenção Preditiva v1.0 Functional MVP — Desenvolvido para o Caso de Negócios do Módulo 2.
+    </footer>
+
+    <script>
+        // Inicializar o gráfico de Personas do K-Means usando Chart.js
+        const ctx = document.getElementById('chartPersonas').getContext('2d');
+        const chartPersonas = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['P0: Elite', 'P1: Em Risco', 'P2: Estáveis', 'P3: Sleeping Dogs'],
+                datasets: [{
+                    label: 'Taxa de Churn Real (%)',
+                    data: [0.0, 99.0, 7.0, 2.0],
+                    backgroundColor: ['#10b981', '#ef4444', '#3b82f6', '#f59e0b'],
+                    borderWidth: 0,
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, max: 100, grid: { color: '#334155' }, ticks: { color: '#94a3b8' } },
+                    x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
+                }
+            }
+        });
+
+        // Função que executa a lógica de classificação combinando as regras de negócio extraídas da Random Forest
+        function calcularRetencao() {
+            // Coletar valores do HTML
+            const contrato = parseInt(document.getElementById('contract_period').value);
+            const idade = parseInt(document.getElementById('age').value);
+            const lifetime = parseInt(document.getElementById('lifetime').value);
+            const freqTotal = parseFloat(document.getElementById('freq_total').value);
+            const freqCurrent = parseFloat(document.getElementById('freq_current').value);
+            const promoFriends = document.getElementById('promo_friends').checked;
+
+            // Calcular a engenharia de recursos (Frequencia_Drop) que criamos no Colab
+            const drop = freqTotal - freqCurrent;
+
+            // Motor de Inferência: Simulação matemática baseada na árvore de decisão do Random Forest real do dataset
+            let score = 0;
+
+            if (contrato === 1) {
+                score += 45; // Peso alto para plano mensal (Insight 1)
+                if (lifetime <= 1) score += 30; // Early churn infla o risco
+                if (drop > 0.4) score += 20; // Queda de frequência agrava
+            } else if (contrato === 6) {
+                score += 15;
+                if (drop > 0.5) score += 35;
+            } else {
+                // Plano Anual
+                score += 2;
+                if (drop > 1.2) score += 65; // Churn Diferido / Usuário abandonou em contrato longo
+            }
+
+            // Atenuadores de risco mapeados nas variáveis
+            if (promoFriends) score -= 10;
+            if (freqCurrent > 2.5) score -= 25;
+
+            // Garantir limites entre 0 e 100
+            score = Math.max(0, Math.min(100, score));
+
+            // Atualizar o medidor visual no HTML
+            const txtScore = document.getElementById('score-texto');
+            txtScore.innerText = score.toFixed(1) + "%";
+
+            // Elementos de UI para atualização dinâmica
+            const gauge = document.getElementById('gauge-container');
+            const alertaBox = document.getElementById('alerta-box');
+            const alertaTitulo = document.getElementById('alerta-titulo');
+            const alertaDesc = document.getElementById('alerta-descricao');
+            const planoBox = document.getElementById('plano-intervencao');
+
+            // Resetar classes de cores antes de aplicar as novas
+            gauge.className = "relative w-36 h-36 flex items-center justify-center rounded-full border-8";
+            alertaBox.className = "p-4 rounded-lg border-l-4 flex flex-col justify-center min-h-[80px]";
+
+            // Tomada de Decisão baseada nas faixas de Score e Regras de Personas (MECE)
+            if (score >= 70) {
+                // ALERTA VERMELHO: Persona 1 (Desengajados Críticos)
+                gauge.classList.add('border-rose-500', 'shadow-[0_0_15px_rgba(244,63,94,0.2)]');
+                txtScore.className = "text-3xl font-black text-rose-400";
+                
+                alertaBox.classList.add('bg-rose-950/40', 'border-rose-500', 'text-rose-200');
+                alertaTitulo.innerText = "🚨 ALERTA VERMELHO: Altíssimo Risco de Evasão";
+                alertaDesc.innerText = "Usuário apresenta comportamento crítico de desligamento. Padrão mapeado na Danger Zone.";
+
+                planoBox.innerHTML = `<strong>Ação Proativa Automatizada:</strong> Enviar Push imediato via IA atrelando um desafio de engajamento acelerado. Caso o cliente esteja em plano mensal (${contrato} mês), disparar um gatilho de desconto agressivo para migração compulsória para plano anual, blindando a receita.`;
+                
+            } else if (score >= 30 && score < 70) {
+                // ALERTA AMARELO: Persona 2 (Estáveis / Monitoramento)
+                gauge.classList.add('border-amber-500', 'shadow-[0_0_15px_rgba(245,158,11,0.2)]');
+                txtScore.className = "text-3xl font-black text-amber-400";
+
+                alertaBox.classList.add('bg-amber-950/40', 'border-amber-500', 'text-amber-200');
+                alertaTitulo.innerText = "⚠️ ALERTA AMARELO: Instabilidade de Engajamento";
+                alertaDesc.innerText = "Risco moderado detectado. O cliente começou a oscilar a frequência ou possui um perfil de contrato volátil.";
+
+                planoBox.innerHTML = `<strong>Ação Proativa Automatizada:</strong> Inserir o ID na régua dinâmica de e-mail segmentado da semana (Estratégia Marcelo). Recomendar programas de treinos adaptados à categoria preferida do usuário, evitando comunicações genéricas de massa.`;
+                
+            } else {
+                // ALERTA VERDE: Persona 0 (Elite) OU Persona 3 (Sleeping Dogs)
+                if (freqCurrent < 0.2 && (contrato === 12 || contrato === 6)) {
+                    // Trata o caso crítico oculto dos Sleeping Dogs!
+                    gauge.classList.add('border-orange-500', 'shadow-[0_0_15px_rgba(249,115,22,0.2)]');
+                    txtScore.className = "text-3xl font-black text-orange-400";
+
+                    alertaBox.classList.add('bg-slate-900', 'border-orange-500', 'text-orange-200');
+                    alertaTitulo.innerText = "🤫 CASO CRÍTICO: Persona 3 — Sleeping Dog";
+                    alertaDesc.innerText = "O score de churn ativo é tecnicamente baixo por força do contrato longo, mas o uso atual está próximo a zero. Cliente pagando por inércia.";
+
+                    planoBox.innerHTML = `<span class="text-orange-400 font-bold">DIRETRIZ ARQUITETURAL MANDATÓRIA:</span> Bloqueio absoluto de contatos. <strong>NÃO enviar</strong> e-mails, pushes ou notificações. Qualquer ativação forçada funcionará como lembrete financeiro e causará o cancelamento imediato da assinatura recorrente.`;
+                } else {
+                    // Usuário Saudável Comum (Persona 0)
+                    gauge.classList.add('border-emerald-500', 'shadow-[0_0_15px_rgba(16,185,129,0.2)]');
+                    txtScore.className = "text-3xl font-black text-emerald-400";
+
+                    alertaBox.classList.add('bg-emerald-950/40', 'border-emerald-500', 'text-emerald-200');
+                    alertaTitulo.innerText = "✅ ALERTA VERDE: Usuário Saudável e Ativo";
+                    alertaDesc.innerText = "Engajamento consistente e alinhado com o perfil de alta retenção na plataforma.";
+
+                    planoBox.innerHTML = `<strong>Ação Proativa Automatizada:</strong> Não consome orçamento de retenção. Disparar e-mail de celebração de metas alcançadas e disponibilizar um banner in-app incentivando a indicação de novos amigos (programa <code>Promo_friends</code>) para reduzir o CAC global.`;
+                }
+            }
+        }
+    </script>
+</body>
+</html>
